@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.2.0] - 2026-12-05
+
+### Added
+
+- Detect printer models through local MQTT and display the matching Bambu Studio thumbnail.
+- Add a per-printer model override and a fallback for unrecognized models.
+
+### Changed
+
+- Show the camera control on H2S cards, the model with verified playback.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

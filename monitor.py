@@ -17,6 +17,7 @@ from pathlib import Path
 
 from ams import AmsStatus
 from mqtt_wire import field, packet, send
+from printer_models import MODELS, PREFIXES, model_code, printer_identity, reported_model
 
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "omarchy-bambu-monitor" / "printers.json"
@@ -41,6 +42,8 @@ def config():
         for p in printers
     ) or len({p["serial"] for p in printers}) != len(printers):
         raise ValueError("Check printer settings or run setup again.")
+    if any("model" in p and p["model"] not in ("", *MODELS) for p in printers):
+        raise ValueError("Check the saved printer model.")
     return printers
 
 
@@ -53,7 +56,7 @@ def setup():
         raise ValueError("Enter a number from 1 to 8.")
     printers = []
     for index in range(1, count + 1):
-        name = input(f"Printer {index} name [H2S {index}]: ").strip() or f"H2S {index}"
+        name = input(f"Printer {index} name [Printer {index}]: ").strip() or f"Printer {index}"
         host = input(f"Printer {index} IP address or hostname: ").strip()
         serial = getpass.getpass(f"Printer {index} serial (hidden): ").strip().upper()
         code = getpass.getpass(f"Printer {index} LAN access code (hidden): ").strip()
@@ -63,6 +66,11 @@ def setup():
                 or any(p["serial"] == serial for p in printers)):
             raise ValueError("Check the address, serial, access code, and unique printer entries.")
         printers.append(dict(name=name, host=host, serial=serial, code=code))
+    save_config(printers)
+    print("Printer settings saved. The widget will connect automatically.")
+
+
+def save_config(printers):
     CONFIG.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", dir=CONFIG.parent, delete=False) as stream:
         try:
@@ -71,10 +79,23 @@ def setup():
             os.replace(stream.name, CONFIG)
         finally:
             Path(stream.name).unlink(missing_ok=True)
-    print("Printer settings saved. The widget will connect automatically.")
 
 
-def report(body, topic, ams=None):
+
+def set_model(position, selection):
+    printers = config()
+    index = int(position) - 1
+    if not 0 <= index < len(printers):
+        raise ValueError("Choose a configured printer number.")
+    override = model_code(selection)
+    if selection.casefold() != "auto" and not override:
+        raise ValueError("Unknown model. Run the models command to see the available options.")
+    printers[index]["model"] = override
+    save_config(printers)
+    print(f"Printer {index + 1} model set to {MODELS.get(override, 'Auto')}.")
+
+
+def report(body, topic, ams=None, detect_model=False):
     end = 2 + int.from_bytes(body[:2], "big")
     if body[2:end] != topic:
         return None
@@ -82,7 +103,11 @@ def report(body, topic, ams=None):
         message = json.loads(body[end:])
     except (UnicodeError, ValueError):
         return None
-    data = message.get("print") if isinstance(message, dict) else None
+    if not isinstance(message, dict):
+        return None
+    if detect_model and (model := reported_model(message.get("info"))):
+        return printer_identity(model)
+    data = message.get("print")
     if not isinstance(data, dict) or data.get("command", "push_status") != "push_status":
         return None
     fields = {}
@@ -118,6 +143,9 @@ def listen(printer, context, update):
                 raise ValueError("MQTT report subscription rejected.")
             send(conn, 0x30, field(f"device/{serial}/request")
                  + b'{"pushing":{"sequence_id":"0","command":"pushall"}}')
+            if not printer.get("model"):
+                send(conn, 0x30, field(f"device/{serial}/request")
+                     + b'{"info":{"sequence_id":"1","command":"get_version"}}')
             update(connection="waiting", issue="", ams=[])
             last_ping = last_packet = time.monotonic()
             while True:
@@ -133,8 +161,10 @@ def listen(printer, context, update):
                 header, body = packet(conn, time.monotonic() + 6)
                 last_packet = time.monotonic()
                 if header >> 4 == 3 and not header & 1:
-                    values = report(body, topic.encode(), ams)
-                    if values:
+                    values = report(body, topic.encode(), ams, detect_model=not printer.get("model"))
+                    if values and "model" in values:
+                        update(**values)
+                    elif values:
                         update(connection="online", issue="", seen=time.monotonic(), **values)
 
 
@@ -183,7 +213,11 @@ def run():
         return
     context = printer_tls()
     lock = threading.Lock()
-    rows = [dict(name=p["name"], connection="connecting", issue="") for p in printers]
+    rows = [
+        dict(name=p["name"], connection="connecting", issue="",
+             **printer_identity(p.get("model") or PREFIXES.get(p["serial"][:3], "")))
+        for p in printers
+    ]
     for printer, row in zip(printers, rows):
         threading.Thread(target=worker, args=(printer, context, row, lock), daemon=True).start()
     previous = None
@@ -209,11 +243,20 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["setup"]:
             setup()
-        else:
+        elif sys.argv[1:] == ["models"]:
+            print(", ".join(sorted(set(MODELS.values()))))
+        elif len(sys.argv) == 4 and sys.argv[1] == "model":
+            set_model(sys.argv[2], sys.argv[3])
+        elif len(sys.argv) == 1:
             run()
+        else:
+            raise ValueError("Use setup, models, or model <printer number> <name or auto>.")
     except (EOFError, KeyboardInterrupt):
         raise SystemExit("Cancelled.") from None
     except BrokenPipeError:
         os._exit(0)
-    except (ValueError, OSError):
+    except ValueError as error:
+        message = str(error) if len(sys.argv) > 1 and sys.argv[1] == "model" else "Check the setup inputs."
+        raise SystemExit(message) from None
+    except OSError:
         raise SystemExit("Bambu Companion could not finish. Check the setup inputs and terminal.") from None

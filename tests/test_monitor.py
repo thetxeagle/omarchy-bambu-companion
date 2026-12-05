@@ -24,3 +24,17 @@ class Reports(unittest.TestCase):
         self.assertIsNone(self.parse(b'{"print":{"command":"pause","mc_percent":37}}'))
         self.assertIsNone(self.parse(b'invalid json'))
         self.assertIsNone(monitor.report(field("device/other/report") + b'{}', self.topic.encode()))
+
+
+class PrinterIdentity(unittest.TestCase):
+    def test_model_reply_requires_known_ota_product(self):
+        topic = Reports.topic
+        payload = b'{"info":{"command":"get_version","module":[{"name":"ota","product_name":"Bambu Lab H2S"}]}}'
+        message = field(topic) + payload
+        self.assertIsNone(monitor.report(message, topic.encode()))
+        self.assertEqual(monitor.report(message, topic.encode(), detect_model=True),
+                         dict(model="O1S", modelName="H2S", cameraAvailable=True))
+        unknown = field(topic) + payload.replace(b"Bambu Lab H2S", b"New Printer")
+        self.assertIsNone(monitor.report(unknown, topic.encode(), detect_model=True))
+        self.assertNotIn("094", monitor.PREFIXES)
+        self.assertNotIn("00M", monitor.PREFIXES)

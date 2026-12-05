@@ -28,6 +28,19 @@ Requires Omarchy 4.6, Python 3, and local network access to your printers. Teste
    omarchy bar put thetxeagle.bambu-monitor --section right
    ```
 
+## Printer model
+
+Bambu Companion requests the printer's product name over local MQTT and displays its matching Bambu Studio thumbnail. If the firmware leaves out the model, the widget uses known unambiguous serial prefixes and shows the Bambu mark for an unknown model. Model images are available for the A, P, X, H2, and H3 families. Live telemetry and camera playback were tested on the H2S. The camera button is currently available on H2S cards.
+
+To override a model, use the printer’s position in the widget (1 for the first printer):
+
+```sh
+helper="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/thetxeagle.bambu-monitor/monitor.py"
+python3 "$helper" models
+python3 "$helper" model 1 "P1S"
+python3 "$helper" model 1 auto
+```
+
 ## Monitor your printers
 
 - **Prints** show state, percentage, ETA, and warning codes. The widget subscribes to each printer over local MQTT/TLS on TCP 8883.
@@ -58,4 +71,4 @@ python3 -B -m unittest discover -s tests
 
 [MIT license](LICENSE). The Bambu printer CA bundle comes from [ha-bambulab](https://github.com/greghesp/ha-bambulab/blob/main/custom_components/bambu_lab/pybambu/certs/bambu.cert). The bar uses the Bambu Lab mark from [Simple Icons](https://github.com/simple-icons/simple-icons/blob/develop/icons/bambulab.svg). The mark identifies compatible hardware. Bambu Companion is an independent project.
 
-Bambu Lab owns the H2S thumbnail from [Bambu Studio](https://github.com/bambulab/BambuStudio/blob/2f1d921d8d76bc0235eca139801a106fca3c3cf6/resources/images/printer_thumbnail_o1s_png.png). The unmodified image is distributed with [Bambu Studio’s AGPL-3.0 license](LICENSE-BambuStudio.txt). The project code uses MIT.
+Bambu Lab owns the printer thumbnails from [Bambu Studio](https://github.com/bambulab/BambuStudio/blob/2f1d921d8d76bc0235eca139801a106fca3c3cf6/resources/images/printer_thumbnail_o1s_png.png). The unmodified thumbnails are distributed with [Bambu Studio’s AGPL-3.0 license](LICENSE-BambuStudio.txt). The project code uses MIT.
