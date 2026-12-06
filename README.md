@@ -54,6 +54,10 @@ The widget verifies printer TLS certificates against the configured serial. Prin
 
 [View the bar indicator](screenshots/bar.png) · [View the AMS and warning details](screenshots/printer-detail.png)
 
+### Help us support more cameras
+
+If your printer has a camera and the widget cannot open it, feel free to investigate and [open a GitHub issue](https://github.com/thetxeagle/omarchy-bambu-companion/issues/new). Include your printer model, firmware and plugin versions, whether LAN Liveview is enabled, and any error or local playback test results you can share. That gives us a starting point for adding support. Remove access codes, serial numbers, and private addresses from anything you post.
+
 ## Remove
 
 ```sh

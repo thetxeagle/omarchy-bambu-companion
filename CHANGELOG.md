@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Documentation
+
+- Add guidance for reporting unsupported camera feeds and sharing useful diagnostics.
+
 ### Changed
 
 - Clarify that live chamber viewing depends on the printer model.
