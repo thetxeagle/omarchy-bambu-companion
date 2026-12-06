@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.1] - 2026-12-05
+
+### Security
+
+- Require the camera stream to present the same certificate verified for the configured printer before sending its LAN access code.
 
 ### Documentation
 

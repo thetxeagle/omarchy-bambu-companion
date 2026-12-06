@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "thetxeagle.bambu-monitor",
   "name": "Bambu Companion",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "author": "thetxeagle",
   "license": "MIT",
   "description": "Read-only Omarchy monitoring for cloud-connected Bambu Lab printers, with AMS and live views from supported chamber cameras.",

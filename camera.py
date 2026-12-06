@@ -1,4 +1,4 @@
-"""Decode one local H2S chamber stream on demand."""
+"""Decode one local Bambu chamber stream on demand."""
 
 import base64
 import socket
@@ -8,14 +8,26 @@ import time
 from monitor import config, printer_tls
 
 
+CAMERA_PORT = 322
+
+
 def view(printer, frames):
     import gi
     gi.require_version("Gst", "1.0")
     gi.require_version("GstRtsp", "1.0")
-    from gi.repository import Gst, GstRtsp
+    from gi.repository import Gio, Gst, GstRtsp
+
+    class CameraTlsDatabase(Gio.TlsDatabase):
+        def do_verify_chain(self, chain, purpose, identity, interaction, flags, cancellable):
+            try:
+                if certificate and bytes(chain.get_property("certificate")) == certificate:
+                    return Gio.TlsCertificateFlags(0)
+            except (AttributeError, TypeError, ValueError):
+                pass
+            return Gio.TlsCertificateFlags.GENERIC_ERROR
 
     host = printer["host"]
-    with socket.create_connection((host, 322), timeout=5) as tcp:
+    with socket.create_connection((host, CAMERA_PORT), timeout=5) as tcp:
         with printer_tls().wrap_socket(tcp, server_hostname=printer["serial"]) as conn:
             certificate = conn.getpeercert(binary_form=True)
 
@@ -28,18 +40,20 @@ def view(printer, frames):
     )
     camera = pipeline.get_by_name("camera")
     address = f"[{host}]" if ":" in host else host
-    camera.set_property("location", f"rtsps://{address}:322/streaming/live/1")
+    camera.set_property("location", f"rtsps://{address}:{CAMERA_PORT}/streaming/live/1")
     camera.set_property("protocols", GstRtsp.RTSPLowerTrans.TCP)
     camera.set_property("latency", 250)
     camera.set_property("tcp-timeout", 6_000_000)
     camera.set_property("user-id", "bblp")
     camera.set_property("user-pw", printer["code"])
-    # The endpoint's certificate names the printer serial, not its IP.
-    camera.connect("accept-certificate", lambda source, tls, peer, errors:
-                   bytes(peer.get_property("certificate")) == certificate)
 
     sink = pipeline.get_by_name("frames")
     bus = pipeline.get_bus()
+    # GStreamer consults the default database first. Scope the pin to this
+    # camera helper process so every stream handshake checks the verified leaf.
+    backend = Gio.TlsBackend.get_default()
+    previous_database = backend.get_default_database()
+    backend.set_default_database(CameraTlsDatabase())
     try:
         pipeline.set_state(Gst.State.PLAYING)
         deadline = time.monotonic() + 15
@@ -55,7 +69,10 @@ def view(printer, frames):
             elif bus.pop_filtered(Gst.MessageType.ERROR | Gst.MessageType.EOS) or time.monotonic() >= deadline:
                 raise RuntimeError("Camera stream ended or produced no video.")
     finally:
-        pipeline.set_state(Gst.State.NULL)
+        try:
+            pipeline.set_state(Gst.State.NULL)
+        finally:
+            backend.set_default_database(previous_database)
 
 
 if __name__ == "__main__":
