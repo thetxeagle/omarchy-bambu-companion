@@ -30,7 +30,7 @@ Requires Omarchy 4.6, Python 3, and local network access to your printers. Teste
 
 ## Printer model
 
-Bambu Companion requests the printer's product name over local MQTT and displays its matching Bambu Studio thumbnail. If the firmware leaves out the model, the widget uses known unambiguous serial prefixes and shows the Bambu mark for an unknown model. Model images are available for the A, P, X, H2, and H3 families. Live telemetry and camera playback were tested on the H2S. The camera button is currently available on H2S cards.
+Bambu Companion requests the printer's product name over local MQTT and displays its matching Bambu Studio thumbnail. If the firmware leaves out the model, the widget uses known unambiguous serial prefixes and shows the Bambu mark for an unknown model. Model images are available for the A, P, X, H2, and H3 families. Live telemetry and camera playback were tested on the H2S. The Camera button attempts local RTSPS on any configured printer. P1 and A1 cameras use a different transport.
 
 To override a model, use the printer’s position in the widget (1 for the first printer):
 
@@ -45,7 +45,7 @@ python3 "$helper" model 1 auto
 
 - **Prints** show state, percentage, ETA, and warning codes. The widget subscribes to each printer over local MQTT/TLS on TCP 8883.
 - **AMS trays** show the filament color and material for each slot. Active slot, remaining filament, humidity, temperature, and drying time appear when the printer reports them.
-- **Live camera** uses local RTSPS on TCP 322. On each H2S, enable **LAN Only Liveview** and leave **LAN Only** off. Open **Live camera** on a printer card. Playback stops when the panel closes.
+- **Live camera** uses local RTSPS on TCP 322. On each H2S, enable **LAN Only Liveview** and leave **LAN Only** off. Open **Live camera** on a printer card. Playback stops when the panel closes. If the stream cannot be opened, the card reports that no compatible local feed was detected.
 - **Printer control** stays in Bambu Studio or Bambu Handy. The widget requests status and opens camera streams. It sends no print, motion, heater, or filament commands and uses no Bambu Cloud account credentials.
 
 For optional camera playback, install `python-gobject`, `gst-plugins-base`, `gst-plugins-good`, and `gst-libav` using your system package manager. If you use an IoT network, allow the Omarchy desktop to reach your printers on TCP 8883 and, for cameras, TCP 322.

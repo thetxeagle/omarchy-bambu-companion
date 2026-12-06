@@ -33,7 +33,7 @@ class PrinterIdentity(unittest.TestCase):
         message = field(topic) + payload
         self.assertIsNone(monitor.report(message, topic.encode()))
         self.assertEqual(monitor.report(message, topic.encode(), detect_model=True),
-                         dict(model="O1S", modelName="H2S", cameraAvailable=True))
+                         dict(model="O1S", modelName="H2S"))
         unknown = field(topic) + payload.replace(b"Bambu Lab H2S", b"New Printer")
         self.assertIsNone(monitor.report(unknown, topic.encode(), detect_model=True))
         self.assertNotIn("094", monitor.PREFIXES)

@@ -5,6 +5,7 @@
 ### Changed
 
 - Clarify that live chamber viewing depends on the printer model.
+- Offer an on-demand local camera attempt on every printer card and report when no compatible feed is detected.
 
 ## [1.2.0] - 2026-12-05
 

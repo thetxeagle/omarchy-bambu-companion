@@ -151,7 +151,6 @@ Rectangle {
 
     Controls.Button {
       id: cameraButton
-      visible: card.printer.cameraAvailable === true
       Layout.fillWidth: true
       implicitHeight: Style.space(40)
       leftPadding: Style.space(12)

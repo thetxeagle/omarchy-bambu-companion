@@ -26,7 +26,7 @@ Item {
     stderr: SplitParser {}
     onExited: {
       view.frame = ""
-      view.message = "Camera unavailable. Check Liveview and TCP 322."
+      view.message = "No compatible local camera feed detected. If your printer supports RTSPS, check LAN Only Liveview and TCP 322."
     }
   }
 

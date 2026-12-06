@@ -41,4 +41,4 @@ def reported_model(data):
 
 
 def printer_identity(code):
-    return {"model": code, "modelName": MODELS.get(code, ""), "cameraAvailable": code == "O1S"}
+    return {"model": code, "modelName": MODELS.get(code, "")}
