@@ -1,6 +1,6 @@
 # Bambu Companion
 
-Read-only monitoring for cloud-connected Bambu Lab printers from the Omarchy bar. See print progress, ETA, warnings, and AMS spools for multiple printers in one panel. Open a printer's camera when you want a closer look.
+Read-only monitoring for cloud-connected Bambu Lab printers from the Omarchy bar. See print progress, ETA, warnings, and AMS spools for multiple printers in one panel. Open a live chamber view on supported models.
 
 ![Bambu Companion showing two printers and their AMS trays with sample readings](preview.png)
 

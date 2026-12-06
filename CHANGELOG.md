@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Clarify that live chamber viewing depends on the printer model.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
